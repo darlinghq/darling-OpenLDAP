@@ -16,7 +16,10 @@ ifeq ($(strip $(PROJVERSION)),)
 PROJVERSION = 999
 endif
 
-Extra_CC_Flags        = -DLDAP_RESPONSE_RB_TREE=1 -DLDAP_DEPRECATED=1 -DLDAP_CONNECTIONLESS=1 -DSLAP_DYNACL=1 -DUSES_KRBNAME=1 -DTGT_OS_VERSION="\\\"$(MACOSX_DEPLOYMENT_TARGET)\\\"" -DPROJVERSION="\\\"$(PROJVERSION)\\\"" -I${SDKROOT}/usr/local/BerkeleyDB/include -I/usr/include/krb5 -I${SRCROOT}/OpenLDAP/include -I${OBJROOT}/include -I${SRCROOT}/OpenLDAP/libraries/libldap -I${SRCROOT}/OpenLDAP/servers/slapd -I${SDKROOT}/usr/include/sasl -fno-common
+Warnings_we_are_not_fixing = -Wno-format -Wno-deprecated-declarations -Wno-format-extra-args -Wno-nullability-completeness -Wno-deprecated-non-prototype -Wno-return-type
+Supress_new_clang_errors = -Wno-error=implicit-int -Wno-error=implicit-function-declaration -Wno-error=incompatible-function-pointer-types -Wno-error=pointer-bool-conversion
+
+Extra_CC_Flags        = -DLDAP_RESPONSE_RB_TREE=1 -DLDAP_DEPRECATED=1 -DLDAP_CONNECTIONLESS=1 -DSLAP_DYNACL=1 -DUSES_KRBNAME=1 -DTGT_OS_VERSION="\\\"$(MACOSX_DEPLOYMENT_TARGET)\\\"" -DPROJVERSION="\\\"$(PROJVERSION)\\\"" -I${SDKROOT}/usr/local/BerkeleyDB/include -I/usr/include/krb5 -I${SRCROOT}/OpenLDAP/include -I${OBJROOT}/include -I${SRCROOT}/OpenLDAP/libraries/libldap -I${SRCROOT}/OpenLDAP/servers/slapd -I${SDKROOT}/usr/include/sasl -fno-common $(Warnings_we_are_not_fixing) $(Supress_new_clang_errors)
 Extra_LD_Flags        = -L${OBJROOT}/libraries -L${SDKROOT}/usr/local/BerkeleyDB/lib/
 Extra_Environment     = CPPFLAGS="-I${SDKROOT}/usr/include/sasl -I${SDKROOT}/usr/local/BerkeleyDB/include"
 Extra_Environment    += AR=${SRCROOT}/ar.sh
@@ -72,6 +75,9 @@ apple_port:
 		if [ ! -f ${OBJROOT}/clients/tools/$$client ]; then \
 			continue; \
 		fi; \
+		if [ "$$client" == "Makefile" ]; then \
+			continue; \
+		fi; \
 		isobj=`echo $$client | grep -c "\.[o,c]"`; \
 		if [ "$$isobj" == "0" ]; then \
 			cp ${OBJROOT}/clients/tools/$$client ${SYMROOT}/; \
@@ -96,7 +102,7 @@ apple_framework:
 	rm -rf ${OBJROOT}/libraries/libldap_r/*test.o
 	xcrun cc ${RC_CFLAGS} -install_name /System/Library/Frameworks/LDAP.framework/Versions/A/LDAP -compatibility_version 1.0.0 -current_version 2.4.0 \
 		-o ${SYMROOT}/LDAP ${LDAP_SECTORDER_FLAGS} ${OBJROOT}/libraries/liblber/*.o ${OBJROOT}/libraries/libldap_r/*.o \
-		-lsasl2 -framework Security -F/System/Library/PrivateFrameworks -framework CoreDaemon -lresolv ${Extra_LD_Libraries} "-Wl,-exported_symbols_list" \
+		-lsasl2 -framework Security -F/System/Library/PrivateFrameworks -lresolv ${Extra_LD_Libraries} "-Wl,-exported_symbols_list" \
 		${SRCROOT}/AppleExtras/ldap.exp -twolevel_namespace -dead_strip "-Wl,-single_module" -dynamiclib
 	mkdir -p ${DSTROOT}/System/Library/Frameworks/LDAP.framework/Versions/A/Headers
 	mkdir -p ${DSTROOT}/System/Library/Frameworks/LDAP.framework/Versions/A/PrivateHeaders
