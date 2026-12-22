@@ -23,7 +23,14 @@ include_directories(
 add_compile_options(
 	-fno-common
 	-Wno-error=incompatible-function-pointer-types
+	# OpenLDAP's debug macros always pass three arguments, whatever the format uses
+	-Wno-format-extra-args
 )
+
+if(CMAKE_C_COMPILER_ID STREQUAL "Clang" AND NOT CMAKE_C_COMPILER_VERSION VERSION_LESS "15")
+	# ac/string.h redeclares libc functions with () after their real prototypes; compatible before C23
+	add_compile_options(-Wno-deprecated-non-prototype)
+endif()
 
 add_darling_object_library(libldap_r
 	# libldap_r
